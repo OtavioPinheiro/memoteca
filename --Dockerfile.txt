@@ -1,0 +1,59 @@
+# Use a imagem oficial do Node como base
+FROM node:16.14.2 AS angular
+
+# Define o diretório de trabalho dentro do contêiner
+WORKDIR /app
+COPY package.json /app/
+RUN npm install --silent
+
+# Copia os arquivos do projeto para o diretório de trabalho no contêiner
+COPY . .
+
+# Instala as dependências do projeto
+RUN npm install
+
+# Compila a aplicação Angular
+RUN npm run build
+
+# Use a imagem do Nginx como base para servir a aplicação compilada
+FROM nginx:alpine
+VOLUME [ "/var/cache/nginx" ]
+
+# Copia os arquivos compilados da aplicação Angular para o diretório de conteúdo padrão do Nginx
+COPY --from=angular /app/dist/requests-http /usr/share/nginx/html/
+
+# Define as configurações padrão do Nginx
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+
+
+# RUN groupadd --gid 1001 user \
+#     && useradd --uid 1001 --gid 1001 --shell /bin/bash --create-home user \
+#     && usermod -aG sudo user \
+#     && echo 'user:user' | chpasswd
+
+# Definir usuário
+# RUN groupmod -n otavio node \
+#     && usermod -l otavio node \
+#     && usermod -aG sudo otavio \
+#     && usermod -aG root otavio \
+#     && passwd -d otavio
+
+# RUN getent group 1000 \
+#     && getent passwd 1000
+# RUN groupadd --gid 1000 otavio \
+#     && useradd otavio --uid 1000 --gid 1000 --shell /bin/bash --no-create-home \
+#     && usermod -aG sudo otavio
+
+# RUN useradd -ms /bin/bash user
+# USER otavio
+
+# Crie um grupo e um usuário com um ID específico
+# RUN addgroup --gid 1000 otavio
+# RUN adduser otavio otavio --uid 1000 --gid 1000 --shell /bin/bash --no-create-home
+
+# Mude o usuário padrão para o que acabamos de criar
+# USER otavio
+
+# Mantém o contêiner em execução -- não foi preciso usar
+#CMD tail -f /dev/null
